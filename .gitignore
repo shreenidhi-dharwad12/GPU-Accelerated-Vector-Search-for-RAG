@@ -1,0 +1,32 @@
+# CUDA and C++ binaries
+build/
+*.exe
+*.dll
+*.obj
+*.lib
+*.exp
+*.pdb
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Frontend
+node_modules/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Large datasets
+datasets/*
+*.npy
+*.bin
+
+# IDE
+.vs/
+.vscode/
