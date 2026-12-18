@@ -339,10 +339,9 @@ Cosine similarity measures the angular similarity between
 a query vector q and a document vector v.
 
 $$
-\operatorname{sim}(q,v)=
+s(q,v)=
 \frac{\sum_{i=1}^{D}q_i v_i}
-{\sqrt{\sum_{i=1}^{D}q_i^2}
-\sqrt{\sum_{i=1}^{D}v_i^2}}
+{\sqrt{\sum_{i=1}^{D}q_i^2}\sqrt{\sum_{i=1}^{D}v_i^2}}
 $$
 
 Since the embeddings are L2-normalized:
@@ -354,8 +353,7 @@ $$
 Therefore, cosine similarity reduces to a dot product:
 
 $$
-\operatorname{sim}(q,v)=q\cdot v
-=\sum_{i=1}^{384}q_i v_i
+s(q,v)=q\cdot v=\sum_{i=1}^{384}q_i v_i
 $$
 
 The GPU computes these dot products concurrently across
@@ -366,10 +364,17 @@ many indexed vectors.
 Given N indexed vectors and their similarity scores,
 Top-K retrieval returns the K highest-ranked candidates.
 
+Let the selected candidate indices be:
+
 $$
-\operatorname{TopK}(q)=
-\operatorname{arg\,topK}_{i}
-\operatorname{sim}(q,v_i)
+I_K(q)=\{i_1,i_2,\ldots,i_K\}
+$$
+
+The selected candidates are ranked in descending order
+of similarity:
+
+$$
+s(q,v_{i_1})\geq s(q,v_{i_2})\geq\cdots\geq s(q,v_{i_K})
 $$
 
 The selected candidate IDs are mapped back to their
