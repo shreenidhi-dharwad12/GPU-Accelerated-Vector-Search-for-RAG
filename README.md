@@ -18,34 +18,20 @@
 
 ## 1. Abstract
 
-Retrieval-Augmented Generation (RAG) combines information
-retrieval with large language models to generate responses
-grounded in external documents. As the number of document
-embeddings increases, similarity computation and ranking
-become computationally expensive.
+Retrieval-Augmented Generation (RAG) combines information retrieval with large language models to generate responses grounded in external documents. As the number of document embeddings increases, similarity computation and ranking become computationally expensive.
 
-This project implements a native CUDA-based vector search
-engine designed to accelerate exact semantic retrieval
-through GPU parallelism.
+This project implements a native CUDA-based vector search engine designed to accelerate exact semantic retrieval through GPU parallelism.
 
 The implementation investigates four computational strategies:
 
 1. Sequential CPU execution.
 2. Naive CUDA execution.
 3. Warp-level optimized CUDA execution (V1).
-4. Vectorized CUDA execution with GPU-resident Top-K
-   selection (V2).
+4. Vectorized CUDA execution with GPU-resident Top-K selection (V2).
 
-The optimized retrieval engine is integrated with a
-dynamic PDF-based RAG application, enabling semantic
-document retrieval, grounded answer generation,
-real-time performance analysis and hardware monitoring.
+The optimized retrieval engine is integrated with a dynamic PDF-based RAG application, enabling semantic document retrieval, grounded answer generation, real-time performance analysis and hardware monitoring.
 
-Experimental evaluation on an NVIDIA RTX 4500 Ada
-demonstrated a peak measured retrieval speedup of
-**41.78x against a sequential CPU baseline**, together
-with a **100,000x reduction in result payload size**
-for one million vectors at K=5.
+Experimental evaluation on an NVIDIA RTX 4500 Ada demonstrated a peak retrieval speedup of **41.78x against a sequential CPU baseline in the selected reference benchmark series**, together with a **100,000x reduction in result payload size** for one million vectors at K=5.
 
 ---
 
@@ -55,28 +41,23 @@ for one million vectors at K=5.
 |---|---:|
 | Maximum evaluated dataset | 1,000,000 vectors |
 | Embedding dimensionality | 384 |
-| Peak V2 retrieval speedup | 41.78x |
+| Peak V2 retrieval speedup in selected series | 41.78x |
 | V2 retrieval latency at 1M vectors | 4.1192 ms |
-| V2 throughput at 1M vectors | 247.76 million vectors/s |
-| Maximum result payload reduction | 100,000x |
+| V2 scoring throughput at 1M vectors | 247.76 million vectors/s |
+| Maximum evaluated result payload reduction | 100,000x |
 | Advanced CUDA integration tests | 16/16 passed |
-| Formal document retrieval tests | 24 |
+| Formal document retrieval test cases | 24 |
 | Page Recall@10 | 95.83% |
 | Hit Rate@5 | 100% |
 | CPU-GPU ranking agreement | 100% in evaluated tests |
 
-The reported speedup measures warm-index retrieval
-against a sequential CPU implementation. It does not
-represent acceleration of the entire RAG pipeline.
+The reported speedup measures warm-index retrieval against a sequential CPU implementation. It does not represent acceleration of the entire RAG pipeline.
 
 ---
 
 ## 3. Aim
 
-To design, implement, optimize and experimentally evaluate
-a GPU-accelerated vector search engine for document-based
-Retrieval-Augmented Generation using native CUDA
-parallel programming.
+To design, implement, optimize and experimentally evaluate a GPU-accelerated vector search engine for document-based Retrieval-Augmented Generation using native CUDA parallel programming.
 
 ---
 
@@ -99,26 +80,17 @@ parallel programming.
 
 ## 5. Problem Statement
 
-Traditional sequential vector similarity search requires
-each query embedding to be compared against every indexed
-document embedding.
+Traditional sequential vector similarity search requires each query embedding to be compared against every indexed document embedding.
 
-For N vectors of dimensionality D, exact similarity search
-requires O(ND) computational work.
+For N vectors of dimensionality D, exact similarity scoring requires O(ND) computational work.
 
-As the indexed dataset grows, sequential execution becomes
-increasingly expensive.
+As the indexed dataset grows, sequential execution becomes increasingly expensive.
 
-GPU architectures provide massive parallelism, allowing
-multiple similarity calculations to execute concurrently.
+GPU architectures provide massive parallelism, allowing multiple similarity calculations to execute concurrently.
 
-However, inefficient memory access, synchronization overhead,
-host-device communication and CPU-side ranking can reduce
-the benefits of GPU acceleration.
+However, inefficient memory access, synchronization overhead, host-device communication and CPU-side ranking can reduce the benefits of GPU acceleration.
 
-This project investigates these bottlenecks and implements
-optimized computational strategies to reduce retrieval latency
-while preserving numerical accuracy and ranking consistency.
+This project investigates these bottlenecks and implements optimized computational strategies to reduce retrieval latency while preserving numerical accuracy and ranking consistency.
 
 ---
 
@@ -147,6 +119,7 @@ while preserving numerical accuracy and ranking consistency.
 | NVIDIA GPU driver | CUDA runtime support |
 | Visual Studio C++ Build Tools | Host C++ compilation |
 | Python 3.12 | Backend and evaluation |
+| Node.js and npm | Frontend development |
 | NumPy | Numerical reference operations |
 | Sentence Transformers | Semantic embedding generation |
 | PyPDF | PDF text extraction |
@@ -164,9 +137,7 @@ while preserving numerical accuracy and ranking consistency.
 
 ### 7.1 End-to-End RAG Architecture
 
-The system separates document ingestion, semantic embedding,
-native vector retrieval, answer generation and performance
-visualization into independent processing stages.
+The system separates document ingestion, semantic embedding, native vector retrieval, answer generation and performance visualization into independent processing stages.
 
 ```mermaid
 flowchart TD
@@ -194,12 +165,14 @@ flowchart TD
         H["Host Memory - CPU Reference Index"]
         G["Persistent GPU Vector Index"]
         CPU["Sequential CPU Reference"]
+        NG["Naive CUDA Scoring"]
         V1["CUDA V1 - Warp-level Scoring"]
         V2["CUDA V2 - Vectorized Scoring"]
         T["GPU-resident Top-K Selection"]
-        R["Validated Ranked Candidates"]
+        R["Ranking Comparison and Result Selection"]
 
         H --> CPU --> R
+        G --> NG --> R
         G --> V1 --> R
         G --> V2 --> T --> R
     end
@@ -224,6 +197,7 @@ flowchart TD
     N --> H
     N --> G
     QN --> CPU
+    QN --> NG
     QN --> V1
     QN --> V2
     R --> S
@@ -237,10 +211,7 @@ flowchart TD
     NV --> U
 ```
 
-The PDF embeddings remain resident in GPU memory after
-index construction. Subsequent queries reuse the existing
-index rather than transferring the entire dataset for
-every retrieval operation.
+The PDF embeddings remain resident in GPU memory after index construction. Subsequent queries reuse the existing index rather than transferring the entire dataset for every retrieval operation.
 
 ### 7.2 Native CUDA Execution Architecture
 
@@ -251,6 +222,7 @@ flowchart LR
         I["Persistent Host Index"]
         CR["Sequential CPU Reference"]
         CT["CPU Top-K Ranking"]
+
         I --> CR --> CT
         Q --> CR
     end
@@ -258,21 +230,26 @@ flowchart LR
     subgraph DEVICE["Device - NVIDIA GPU"]
         V["Persistent Vector Index"]
         SM["Shared Query Cache"]
-        W["Parallel Warp Processing"]
-        F["Vectorized float4 Loads"]
-        S["Warp Shuffle Reduction"]
-        SC["Similarity Scores"]
+        W1["V1 Warp-level Processing"]
+        W2["V2 Vectorized float4 Processing"]
+        S1["Warp Shuffle Reduction"]
+        S2["Warp Shuffle Reduction"]
+        SC1["V1 Similarity Scores"]
+        SC2["V2 Similarity Scores"]
         TK["Hierarchical GPU Top-K"]
 
-        V --> W
-        SM --> W
-        W --> F --> S --> SC --> TK
+        V --> W1
+        V --> W2
+        SM --> W1
+        SM --> W2
+        W1 --> S1 --> SC1
+        W2 --> S2 --> SC2 --> TK
     end
 
     Q -->|"Query upload"| SM
 
-    SC -->|"V1: Full score array"| HT["Host Top-K"]
-    TK -->|"V2: K IDs and K Scores"| VR["Compact Results"]
+    SC1 -->|"Full score array"| HT["Host Top-K"]
+    TK -->|"K IDs and K Scores"| VR["Compact Results"]
 
     CT --> VAL["Numerical and Ranking Validation"]
     HT --> VAL
@@ -281,17 +258,13 @@ flowchart LR
     VAL --> OUT["Retrieved Document Passages"]
 ```
 
-In the scientific comparison mode, both CUDA retrieval
-paths execute for experimental analysis. The application
-validates ranking agreement and selects an eligible
-retrieval result based on measured retrieval latency.
+In scientific comparison mode, both CUDA retrieval paths execute for experimental analysis. The application checks ranking agreement and selects a retrieval result based on validation and measured retrieval latency.
 
 ### 7.3 Software Layer Architecture
 
 ```mermaid
 flowchart TB
     UI["Presentation Layer - React and Vite"]
-
     API["Application Layer - FastAPI REST API"]
 
     DOC["Document Processing - PyPDF"]
@@ -326,17 +299,13 @@ flowchart TB
 
 ### 8.1 Semantic Vector Embeddings
 
-The system uses the all-MiniLM-L6-v2 sentence-transformer
-model to represent document passages and user queries as
-384-dimensional floating-point vectors.
+The system uses the all-MiniLM-L6-v2 sentence-transformer model to represent document passages and user queries as 384-dimensional floating-point vectors.
 
-Semantically related passages are expected to occupy
-nearby regions in the embedding space.
+Semantically related passages are expected to occupy nearby regions in the embedding space.
 
 ### 8.2 Cosine Similarity
 
-Cosine similarity measures the angular similarity between
-a query vector q and a document vector v.
+Cosine similarity measures the angular similarity between a query vector q and a document vector v.
 
 $$
 s(q,v)=
@@ -356,13 +325,11 @@ $$
 s(q,v)=q\cdot v=\sum_{i=1}^{384}q_i v_i
 $$
 
-The GPU computes these dot products concurrently across
-many indexed vectors.
+The GPU computes these dot products concurrently across many indexed vectors.
 
 ### 8.3 Top-K Retrieval
 
-Given N indexed vectors and their similarity scores,
-Top-K retrieval returns the K highest-ranked candidates.
+Given N indexed vectors and their similarity scores, Top-K retrieval returns the K highest-ranked candidates.
 
 Let the selected candidate indices be:
 
@@ -370,28 +337,21 @@ $$
 I_K(q)=\{i_1,i_2,\ldots,i_K\}
 $$
 
-The selected candidates are ranked in descending order
-of similarity:
+The selected candidates are ranked in descending order of similarity:
 
 $$
 s(q,v_{i_1})\geq s(q,v_{i_2})\geq\cdots\geq s(q,v_{i_K})
 $$
 
-The selected candidate IDs are mapped back to their
-original document passages and page numbers.
+The selected candidate IDs are mapped back to their original document passages and page numbers.
 
 ### 8.4 CUDA Parallelism
 
-A CUDA kernel executes using a hierarchy of grids,
-thread blocks and threads.
+A CUDA kernel executes using a hierarchy of grids, thread blocks and threads.
 
-On the experimental platform, one warp contains
-32 threads.
+On the experimental platform, one warp contains 32 threads.
 
-The optimized implementation assigns cooperative
-warp-level processing to vector similarity computation,
-allowing multiple lanes to process different components
-of the same embedding.
+The optimized implementation assigns cooperative warp-level processing to vector similarity computation, allowing multiple lanes to process different components of the same embedding.
 
 ---
 
@@ -399,26 +359,19 @@ of the same embedding.
 
 ### 9.1 Sequential CPU Baseline
 
-The CPU reference implementation processes document
-vectors sequentially.
+The CPU reference implementation processes document vectors sequentially.
 
-For each vector, it calculates the dot product with the
-query embedding and ranks the resulting scores.
+For each vector, it calculates the dot product with the query embedding and ranks the resulting scores.
 
-This implementation establishes the baseline for
-performance and numerical correctness comparisons.
+This implementation establishes the baseline for performance and numerical correctness comparisons.
 
 ### 9.2 Naive CUDA Implementation
 
-The naive implementation assigns one GPU thread
-to each document vector.
+The naive implementation assigns one GPU thread to each document vector.
 
-Each thread independently computes the similarity
-score over all 384 dimensions.
+Each thread independently computes the similarity score over all 384 dimensions.
 
-Although this introduces parallelism, the memory access
-pattern can be inefficient because adjacent threads access
-different document vectors.
+Although this introduces parallelism, the memory access pattern can be inefficient because adjacent threads access different document vectors.
 
 ### 9.3 Optimized CUDA V1
 
@@ -432,13 +385,11 @@ Its optimization techniques include:
 - Warp-level shuffle reduction.
 - Persistent GPU index allocation.
 
-The computed similarity scores are transferred to the
-host for Top-K selection.
+The computed similarity scores are transferred to the host for Top-K selection.
 
 ### 9.4 Advanced CUDA V2
 
-The V2 implementation further improves the retrieval
-pipeline using:
+The V2 implementation further improves the retrieval pipeline using:
 
 - Vectorized float4 memory loads.
 - Warp-level computation.
@@ -446,9 +397,7 @@ pipeline using:
 - Hierarchical merging of ranked candidates.
 - Compact result transfer.
 
-Unlike V1, V2 performs Top-K selection on the GPU
-and transfers only the selected IDs and similarity scores
-back to the CPU.
+Unlike V1, V2 performs Top-K selection on the GPU and transfers only the selected IDs and similarity scores back to the CPU.
 
 ### 9.5 Computational Strategy Comparison
 
@@ -459,24 +408,19 @@ back to the CPU.
 | Optimized CUDA V1 | One warp per vector | CPU | Full score array |
 | Advanced CUDA V2 | Warp-level and vectorized processing | GPU | Compact Top-K results |
 
-The native search engine is implemented in CUDA C++.
-Python provides integration through ctypes rather than
-replacing the CUDA implementation with an external
-vector-search service.
+The native search engine is implemented in CUDA C++. Python provides integration through ctypes rather than replacing the CUDA implementation with an external vector-search service.
 
 ---
 
 ## 10. GPU-to-CPU Transfer Optimization
 
-For N indexed vectors with FP32 similarity scores,
-the V1 result payload is:
+For N indexed vectors with FP32 similarity scores, the V1 result payload is:
 
 $$
 B_{V1}=4N
 $$
 
-The V2 implementation transfers K Int32 identifiers
-and K FP32 similarity scores:
+The V2 implementation transfers K Int32 identifiers and K FP32 similarity scores:
 
 $$
 B_{V2}=8K
@@ -499,20 +443,15 @@ For one million vectors and K=5:
 
 ![GPU Result Transfer Comparison](Screenshots/12_GPU_Result_Transfer_Comparison.png)
 
-*Figure 1. Result payload comparison using a logarithmic
-scale. GPU-resident Top-K selection avoids transferring
-the complete similarity score array to the host.*
+*Figure 1. Result payload comparison using a logarithmic scale. GPU-resident Top-K selection avoids transferring the complete similarity score array to the host.*
 
-The reduction describes result payload bytes and does
-not include index construction, query upload or other
-runtime overhead.
+The reduction describes result payload bytes and does not include index construction, query upload or other runtime overhead.
 
 ---
 
 ## 11. Repository Organization
 
-The project is organized into separate computational,
-application and evaluation components.
+The project is organized into separate computational, application and evaluation components.
 
 ```text
 GPU-Accelerated-Vector-Search-for-RAG/
@@ -530,8 +469,11 @@ GPU-Accelerated-Vector-Search-for-RAG/
 |   `-- cuda_engine_v2.py
 |
 |-- frontend/
+|   |-- package.json
+|   |-- package-lock.json
 |   `-- src/
 |       |-- App.jsx
+|       |-- App.css
 |       `-- retrieval_evaluation.json
 |
 |-- tests/
@@ -541,16 +483,14 @@ GPU-Accelerated-Vector-Search-for-RAG/
 |   `-- generate_comparison_graphs.py
 |
 |-- benchmarks/
-|-- datasets/
-|-- docs/
 |-- Screenshots/
-|-- build/
-|-- README.md
-`-- requirements.txt
+|-- build.bat
+|-- benchmark.bat
+|-- requirements.txt
+`-- README.md
 ```
 
-The build directory contains locally compiled executable
-and shared-library artifacts.
+The build directory is generated locally and contains compiled executable and shared-library artifacts.
 
 ---
 
@@ -588,10 +528,17 @@ Install Python dependencies:
 python -m pip install -r requirements.txt
 ```
 
-The first embedding-model initialization may require
-internet access to download the pretrained model.
+The first embedding-model initialization may require internet access to download the pretrained model.
 
 ### Experiment 2: Native CUDA Compilation
+
+All CUDA targets can be compiled using the supplied build script:
+
+```cmd
+build.bat
+```
+
+Alternatively, compile the targets manually using the following commands.
 
 Create the build directory if it does not exist:
 
@@ -629,9 +576,7 @@ Compile the advanced CUDA shared library:
 nvcc -O3 -arch=sm_89 -shared -Xcompiler "/O2" cuda\search_engine_v2.cu -o build\search_engine_v2.dll
 ```
 
-The architecture flag sm_89 targets the experimental
-NVIDIA Ada GPU. Other CUDA-capable GPUs require an
-architecture target supported by the installed toolkit.
+The architecture flag sm_89 targets the experimental NVIDIA Ada GPU. Other CUDA-capable GPUs require an architecture target supported by the installed toolkit.
 
 ### Experiment 3: GPU Device Validation
 
@@ -651,8 +596,7 @@ Expected output includes:
 
 ![NVIDIA GPU Device Validation](Screenshots/14_NVIDIA_GPU_Device_Validation.png)
 
-*Figure 2. Successful native CUDA execution and device
-validation on the experimental NVIDIA GPU.*
+*Figure 2. Successful native CUDA execution and device validation on the experimental NVIDIA GPU.*
 
 ### Experiment 4: Native Search Benchmark
 
@@ -665,21 +609,23 @@ build\vector_search_v2.exe 100000
 build\vector_search_v2.exe 1000000
 ```
 
-The benchmark evaluates scoring latency, retrieval latency,
-GPU Top-K selection, result transfer volume and numerical
-correctness.
+Alternatively, execute all four benchmarks and save their terminal logs using:
+
+```cmd
+benchmark.bat
+```
+
+The benchmark evaluates scoring latency, retrieval latency, GPU Top-K selection, result transfer volume and numerical correctness.
 
 ![Native CUDA Execution](Screenshots/15_Native_CUDA_Execution.png)
 
-*Figure 3. Native CUDA benchmark execution from the
-x64 development environment.*
+*Figure 3. Native CUDA benchmark execution from the x64 development environment.*
 
 ### Experiment 5: Backend Execution
 
 Activate the Python environment.
 
-Optionally configure a Gemini API key to enable
-language-model answer generation:
+Optionally configure a Gemini API key to enable language-model answer generation:
 
 ```cmd
 set GEMINI_API_KEY=YOUR_API_KEY
@@ -688,8 +634,7 @@ set GEMINI_MODEL=gemini-3.1-flash-lite
 
 Do not commit or expose API keys.
 
-Retrieval-only functionality remains available without
-a Gemini API key.
+Retrieval-only functionality remains available without a Gemini API key.
 
 Start the FastAPI backend:
 
@@ -705,11 +650,22 @@ http://127.0.0.1:8000/docs
 
 ### Experiment 6: Frontend Execution
 
-Open a separate command prompt:
+Open a separate command prompt from the project root.
+
+Verify Node.js and npm:
+
+```cmd
+node --version
+npm --version
+```
+
+Use a Node.js version compatible with the project's Vite dependency, such as Node.js 22.12 or newer.
+
+Install the locked frontend dependencies and start the development server:
 
 ```cmd
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -719,8 +675,7 @@ Open:
 http://localhost:5173
 ```
 
-Both the frontend and backend processes must remain
-running during the live demonstration.
+Both the frontend and backend processes must remain running during the live demonstration.
 
 ---
 
@@ -728,20 +683,15 @@ running during the live demonstration.
 
 ### 13.1 Research Overview
 
-The Overview page summarizes the computational
-environment, recorded performance measurements and
-available experimental modules.
+The Overview page summarizes the computational environment, recorded performance measurements and available experimental modules.
 
 ![Research Overview](Screenshots/01_Overview.png)
 
-*Figure 4. Research dashboard providing an overview
-of the CUDA-accelerated retrieval system.*
+*Figure 4. Research dashboard providing an overview of the CUDA-accelerated retrieval system.*
 
 ### 13.2 RAG Playground
 
-The RAG Playground allows users to upload a text-based
-PDF, generate semantic embeddings, perform native GPU
-retrieval and obtain document-grounded answers.
+The RAG Playground allows users to upload a text-based PDF, generate semantic embeddings, perform native GPU retrieval and obtain document-grounded answers.
 
 The interface includes:
 
@@ -756,36 +706,27 @@ The interface includes:
 
 ![RAG Playground](Screenshots/02_RAG_working.png)
 
-*Figure 5. Document-grounded question answering with
-native CUDA retrieval and performance analytics.*
+*Figure 5. Document-grounded question answering with native CUDA retrieval and performance analytics.*
 
-When generation is enabled, selected document excerpts
-are transmitted to the configured Gemini API.
+When generation is enabled, selected document excerpts are transmitted to the configured Gemini API.
 
 ### 13.3 Benchmark Laboratory
 
-The Benchmark Lab executes actual native CUDA workloads
-and displays experimental latency, throughput, ranking
-correctness and result transfer efficiency.
+The Benchmark Lab executes actual native CUDA workloads and displays experimental latency, throughput, ranking correctness and result transfer efficiency.
 
 ![Million Vector Benchmark](Screenshots/06_Benchmark_1M_Vectors.png)
 
-*Figure 6. Experimental performance analysis using
-one million normalized vectors.*
+*Figure 6. Experimental performance analysis using one million normalized vectors.*
 
 ### 13.4 Hardware Monitoring
 
-The Hardware Monitor uses NVIDIA NVML and system
-statistics to display GPU utilization, temperature,
-power consumption, graphics clock, allocated VRAM,
-CPU utilization and system memory.
+The Hardware Monitor uses NVIDIA NVML and system statistics to display GPU utilization, temperature, power consumption, graphics clock, allocated VRAM, CPU utilization and system memory.
 
 ![Live Hardware Monitor](Screenshots/07_Live_Hardware_Monitor.png)
 
 *Figure 7. Real-time system and GPU telemetry.*
 
-Sampled hardware telemetry may not capture short CUDA
-kernel executions. Kernel latency is measured separately.
+Sampled hardware telemetry may not capture short CUDA kernel executions. Kernel latency is measured separately.
 
 ---
 
@@ -802,15 +743,13 @@ kernel executions. Kernel latency is measured separately.
 | Search strategy | Exact exhaustive search |
 | Benchmark Top-K | 5 |
 | Benchmark dataset | Synthetic normalized vectors |
+| Random seed | 42 |
 | GPU index | Warm and device-resident |
 | CPU reference | Sequential CPU implementation |
 
-Synthetic normalized vectors are used to isolate vector
-search performance from PDF extraction, semantic embedding
-generation and language-model inference.
+Synthetic normalized vectors are used to isolate vector search performance from PDF extraction, semantic embedding generation and language-model inference.
 
-Real document embeddings are evaluated separately in
-the RAG application and retrieval quality experiments.
+Real document embeddings are evaluated separately in the RAG application and retrieval quality experiments.
 
 ### 14.2 Performance Metrics
 
@@ -826,19 +765,19 @@ $$
 Q=\frac{N}{T_{scoring}}
 $$
 
-where scoring time is expressed in seconds when throughput
-is reported in vectors per second.
+where scoring time is expressed in seconds when throughput is reported in vectors per second.
 
 Maximum absolute numerical error is calculated as:
 
 $$
-E_{max}=\max_i
-\left|s_i^{CPU}-s_i^{GPU}\right|
+E_{max}=\max_i\left|s_i^{CPU}-s_i^{GPU}\right|
 $$
 
 ---
 
 ## 15. Experimental Results and Performance Analysis
+
+> **Experimental measurement note:** The tables and comparison graphs use a selected reference benchmark series recorded on the NVIDIA RTX 4500 Ada. Saved terminal logs and dashboard screenshots may represent separate executions. Timing variations are expected due to GPU clocks, caching and concurrent system activity.
 
 ### 15.1 Scoring Performance
 
@@ -849,9 +788,7 @@ $$
 | 100,000 | 14.5634 | 1.2617 | 0.4150 | 0.3888 | 37.46x |
 | 1,000,000 | 149.8782 | 12.1058 | 4.0589 | 4.0362 | 37.13x |
 
-These values represent recorded benchmark runs on the
-experimental platform. Results can vary with hardware,
-clock frequencies, caching and concurrent system activity.
+These values represent recorded benchmark runs on the experimental platform. Results can vary with hardware, clock frequencies, caching and concurrent system activity.
 
 ### 15.2 Complete Retrieval Performance
 
@@ -864,8 +801,7 @@ clock frequencies, caching and concurrent system activity.
 
 ![CPU versus CUDA Retrieval Latency](Screenshots/10_CPU_vs_CUDA_Retrieval_Latency.png)
 
-*Figure 8. Complete warm-index retrieval latency at
-one million vectors.*
+*Figure 8. Complete warm-index retrieval latency at one million vectors in the selected reference benchmark series.*
 
 ### 15.3 Scalability Analysis
 
@@ -875,16 +811,11 @@ one million vectors.*
 
 Observations:
 
-1. GPU acceleration becomes more beneficial as the
-   vector workload increases.
-2. The highest recorded retrieval speedup was 41.78x
-   at 100,000 vectors.
+1. GPU acceleration becomes more beneficial as the vector workload increases in the selected benchmark series.
+2. The highest retrieval speedup in the selected series was 41.78x at 100,000 vectors.
 3. V2 achieved 37.51x retrieval speedup at one million vectors.
-4. V2 was approximately 1.45x faster than V1 in the
-   recorded million-vector retrieval experiment.
-5. V2 does not outperform V1 at every workload size.
-   Selection and transfer overhead can dominate smaller
-   workloads.
+4. V2 was approximately 1.45x faster than V1 in the recorded million-vector retrieval experiment.
+5. V2 does not outperform V1 at every workload size. Selection and transfer overhead can dominate smaller workloads.
 6. Speedup is not strictly monotonic across dataset sizes.
 
 ### 15.4 Result Transfer Efficiency
@@ -896,18 +827,15 @@ Observations:
 | 100,000 | 400,000 bytes | 40 bytes | 10,000x |
 | 1,000,000 | 4,000,000 bytes | 40 bytes | 100,000x |
 
-The compact V2 result payload remains constant when
-K is fixed, even as the indexed dataset grows.
+The compact V2 result payload remains constant when K is fixed, even as the indexed dataset grows.
 
-All reported retrieval timings exclude initial index
-construction and language-model generation.
+All reported retrieval timings exclude initial index construction and language-model generation.
 
 ---
 
 ## 16. Numerical Correctness and Reliability
 
-GPU acceleration must preserve the correctness of
-the reference implementation.
+GPU acceleration must preserve the correctness of the reference implementation.
 
 The following checks are performed:
 
@@ -942,8 +870,7 @@ Execute:
 python tests\test_cuda_engine_v2.py
 ```
 
-The integration tests use four dataset sizes and
-four Top-K configurations.
+The integration tests use four dataset sizes and four Top-K configurations.
 
 | Dataset Size | K=1 | K=5 | K=10 | K=20 |
 |---:|---|---|---|---|
@@ -954,20 +881,19 @@ four Top-K configurations.
 
 **Total: 16/16 successful integration tests.**
 
+The advanced CUDA integration tests compare returned candidate rankings and similarity scores against a NumPy reference implementation.
+
 ![CUDA Integration Test Results](Screenshots/19_CUDA_Integration_Test_Results_1M.png)
 
-*Figure 10. Advanced native CUDA integration testing
-at the million-vector scale.*
+*Figure 10. Advanced native CUDA integration testing at the million-vector scale.*
 
 ---
 
 ## 17. Formal Retrieval Quality Evaluation
 
-Numerical search correctness alone does not establish
-whether the retrieved documents are semantically relevant.
+Numerical search correctness alone does not establish whether the retrieved documents are semantically relevant.
 
-A separate reference-page retrieval benchmark was
-constructed using two real technical PDF documents.
+A separate reference-page retrieval benchmark was constructed using two real technical PDF documents.
 
 ### 17.1 Evaluation Dataset
 
@@ -989,28 +915,23 @@ The benchmark contains:
 
 **Page Recall**
 
-The proportion of annotated reference pages recovered
-from the first K retrieved chunks.
+The proportion of annotated reference pages recovered from the first K retrieved chunks.
 
 **Page Precision**
 
-The proportion of distinct retrieved pages that belong
-to the annotated reference-page set.
+The proportion of distinct retrieved pages that belong to the annotated reference-page set.
 
 **Mean Reciprocal Rank**
 
-The mean reciprocal rank of the first retrieved chunk
-associated with an annotated reference page.
+The mean reciprocal rank of the first retrieved chunk associated with an annotated reference page.
 
 **Hit Rate**
 
-The proportion of evaluated questions for which at least
-one annotated relevant page was retrieved.
+The proportion of evaluated questions for which at least one annotated relevant page was retrieved.
 
 **CPU-GPU Ranking Agreement**
 
-The proportion of test cases for which the evaluated
-native GPU candidate rankings agree with the CPU reference.
+The proportion of test cases for which the evaluated native GPU candidate rankings agree with the CPU reference.
 
 ### 17.3 Measured Retrieval Quality
 
@@ -1024,21 +945,17 @@ native GPU candidate rankings agree with the CPU reference.
 
 ![Formal Retrieval Quality Comparison](Screenshots/13_Retrieval_Quality_Comparison.png)
 
-*Figure 11. Reference-page retrieval quality at
-two Top-K configurations.*
+*Figure 11. Reference-page retrieval quality at two Top-K configurations.*
 
-Increasing K improves the coverage of annotated reference
-pages, although precision decreases because additional
-pages are retrieved.
+Increasing K improves the coverage of annotated reference pages, although precision decreases because additional pages are retrieved.
 
-Every evaluated question retrieved at least one annotated
-reference page within its first five results.
+Every evaluated question retrieved at least one annotated reference page within its first five results.
 
-These results describe a small curated reference-page
-benchmark. They do not represent independently established
-general-purpose retrieval accuracy or LLM answer accuracy.
+These results describe a small curated reference-page benchmark. They do not represent independently established general-purpose retrieval accuracy or LLM answer accuracy.
 
 ### 17.4 Reproducing the Evaluation
+
+> **Dataset availability:** The original evaluation PDFs must be supplied separately to reproduce the document retrieval experiment. Document filenames and SHA-256 checksums are recorded in `frontend/src/retrieval_evaluation.json`.
 
 Execute:
 
@@ -1053,9 +970,7 @@ Exp_4_Cache_Coherence_NUMA.pdf
 Exp_5_Synchronization_Mechanisms.pdf
 ```
 
-The evaluation directly reuses the application's
-PDF chunking, embedding generation and native CUDA
-retrieval implementation.
+The evaluation directly reuses the application's PDF chunking, embedding generation and native CUDA retrieval implementation.
 
 The generated report is stored in:
 
@@ -1063,13 +978,11 @@ The generated report is stored in:
 frontend/src/retrieval_evaluation.json
 ```
 
-The frontend Validation Lab reads this report and
-displays the measured evaluation results.
+The frontend Validation Lab reads this report and displays the measured evaluation results.
 
 ![Validation Laboratory](Screenshots/09_Validation_Lab.png)
 
-*Figure 12. Combined numerical correctness, integration
-testing and formal retrieval quality evaluation.*
+*Figure 12. Combined numerical correctness, integration testing and formal retrieval quality evaluation.*
 
 ---
 
@@ -1086,17 +999,22 @@ testing and formal retrieval quality evaluation.*
 | POST | /api/benchmark | Native CUDA benchmark execution |
 | GET | /api/system | Live hardware telemetry |
 
+The API provides structured results for the frontend, including retrieved candidate IDs, similarity scores, page references, numerical validation and performance measurements.
+
 ---
 
 ## 19. Reproducibility
 
+To compile the native CUDA components:
+
+```cmd
+build.bat
+```
+
 To reproduce the advanced native CUDA experiments:
 
 ```cmd
-build\vector_search_v2.exe 1000
-build\vector_search_v2.exe 10000
-build\vector_search_v2.exe 100000
-build\vector_search_v2.exe 1000000
+benchmark.bat
 ```
 
 To execute the integration tests:
@@ -1105,7 +1023,7 @@ To execute the integration tests:
 python tests\test_cuda_engine_v2.py
 ```
 
-To reproduce the formal retrieval evaluation:
+To reproduce the formal retrieval evaluation using the original evaluation documents:
 
 ```cmd
 python tests\evaluate_retrieval.py
@@ -1117,8 +1035,7 @@ To generate comparison graph images:
 python tests\generate_comparison_graphs.py
 ```
 
-The graph-generation script uses recorded performance
-measurements and the generated retrieval evaluation report.
+The graph-generation script uses recorded reference-series performance measurements and the generated retrieval evaluation report.
 
 To verify the production frontend build:
 
@@ -1127,15 +1044,13 @@ cd frontend
 npm run build
 ```
 
-Experimental reference measurements and visual evidence
-are maintained in the Screenshots directory.
+Experimental reference measurements and visual evidence are maintained in the `benchmarks` and `Screenshots` directories.
 
 ---
 
 ## 20. Key Engineering Contributions
 
-The project demonstrates the following parallel
-computing and GPU systems concepts:
+The project demonstrates the following parallel computing and GPU systems concepts:
 
 - Native CUDA kernel development.
 - GPU thread and warp-level parallelism.
@@ -1150,42 +1065,28 @@ computing and GPU systems concepts:
 - Integration of native GPU computation with a web application.
 - Empirical performance and retrieval quality evaluation.
 
-The primary engineering contribution is the custom
-native CUDA retrieval engine and its experimentally
-evaluated optimization strategies, rather than the
-language-model integration itself.
+The primary engineering contribution is the custom native CUDA retrieval engine and its experimentally evaluated optimization strategies, rather than the language-model integration itself.
 
 ---
 
 ## 21. Limitations
 
-- The CPU baseline is sequential and is not an optimized
-  multithreaded or SIMD-enabled production search library.
-- Results were collected on a specific NVIDIA GPU and
-  will vary across hardware platforms.
-- Warm-index retrieval measurements exclude initial
-  document embedding and index construction.
-- GPU execution can be slower than sequential CPU
-  retrieval for very small document indexes.
+- The CPU baseline is sequential and is not an optimized multithreaded or SIMD-enabled production search library.
+- Results were collected on a specific NVIDIA GPU and will vary across hardware platforms.
+- Warm-index retrieval measurements exclude initial document embedding and index construction.
+- GPU execution can be slower than sequential CPU retrieval for very small document indexes.
 - Vectorized V2 does not outperform V1 in every workload.
-- Synthetic performance benchmarks do not directly
-  represent retrieval quality on real documents.
-- The formal retrieval benchmark contains only
-  two documents and twelve annotated questions.
-- Reference-page relevance labels are not exhaustive
-  passage-level relevance judgments.
-- Correct GPU ranking does not guarantee the factual
-  accuracy of every generated answer.
-- PDF text extraction and tokenization can alter the
-  formatting and capitalization of source code.
-- Scanned PDFs require OCR, which is not implemented
-  in the current system.
-- Gemini generation depends on network availability,
-  service availability and an API key.
-- Native CUDA execution requires compatible NVIDIA
-  hardware and software.
-- The implementation is a research prototype rather
-  than a multi-user production vector database.
+- Synthetic performance benchmarks do not directly represent retrieval quality on real documents.
+- The formal retrieval benchmark contains only two documents and twelve annotated questions.
+- Reference-page relevance labels are not exhaustive passage-level relevance judgments.
+- Some evaluation questions overlap earlier manual smoke tests.
+- Correct GPU ranking does not guarantee the factual accuracy of every generated answer.
+- PDF text extraction and tokenization can alter the formatting and capitalization of source code.
+- Scanned PDFs require OCR, which is not implemented in the current system.
+- Gemini generation depends on network availability, service availability and an API key.
+- Native CUDA execution requires compatible NVIDIA hardware and software.
+- Scientific comparison mode executes multiple retrieval strategies, so its total wall-clock latency exceeds the latency of an isolated retrieval path.
+- The implementation is a research prototype rather than a multi-user production vector database.
 
 ---
 
@@ -1204,41 +1105,25 @@ Potential extensions include:
 - Document reranking and hybrid lexical-semantic retrieval.
 - OCR support for scanned document ingestion.
 - Local language-model inference.
-- Repeated benchmark trials with latency percentiles
-  and statistical variability analysis.
+- Repeated benchmark trials with latency percentiles and statistical variability analysis.
 
 ---
 
 ## 23. Conclusion
 
-This experiment demonstrates the integration of native CUDA
-parallel computation with a practical Retrieval-Augmented
-Generation application.
+This experiment demonstrates the integration of native CUDA parallel computation with a practical Retrieval-Augmented Generation application.
 
-The sequential CPU, naive CUDA, warp-optimized CUDA
-and advanced GPU-resident retrieval strategies were
-implemented and experimentally compared.
+The sequential CPU, naive CUDA, warp-optimized CUDA and advanced GPU-resident retrieval strategies were implemented and experimentally compared.
 
-At the million-vector scale, advanced CUDA V2 achieved
-a measured retrieval latency of 4.1192 ms compared
-with 154.5182 ms for the sequential CPU reference.
+At the million-vector scale, advanced CUDA V2 achieved a measured retrieval latency of 4.1192 ms compared with 154.5182 ms for the sequential CPU reference.
 
-A peak measured retrieval speedup of 41.78x was recorded
-at 100,000 vectors.
+The selected reference benchmark series achieved a peak retrieval speedup of 41.78x at 100,000 vectors.
 
-GPU-resident Top-K selection reduced the result payload
-from 4,000,000 bytes to 40 bytes for one million vectors
-with K=5, while preserving the evaluated reference rankings.
+GPU-resident Top-K selection reduced the result payload from 4,000,000 bytes to 40 bytes for one million vectors with K=5, while preserving the evaluated reference rankings.
 
-All 16 advanced CUDA integration tests passed.
-The separate document retrieval evaluation achieved
-95.83% reference-page Recall@10 and 100% ranking
-agreement across its evaluated test cases.
+All 16 advanced CUDA integration tests passed. The separate document retrieval evaluation achieved 95.83% reference-page Recall@10 and 100% ranking agreement across its evaluated test cases.
 
-The results highlight the importance of memory-access
-optimization, warp-level collaboration and reduced
-host-device communication in GPU-accelerated vector
-retrieval systems.
+The results highlight the importance of memory-access optimization, warp-level collaboration and reduced host-device communication in GPU-accelerated vector retrieval systems.
 
 ---
 

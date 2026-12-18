@@ -80,7 +80,7 @@ fig.text(
 
 fig.tight_layout(rect=[0, 0.04, 1, 1])
 
-save(fig, "13_CPU_vs_CUDA_Retrieval_Latency.png")
+save(fig, "10_CPU_vs_CUDA_Retrieval_Latency.png")
 
 
 # ==========================================================
@@ -142,7 +142,7 @@ fig.text(
 
 fig.tight_layout(rect=[0, 0.04, 1, 1])
 
-save(fig, "14_CUDA_Scalability_Comparison.png")
+save(fig, "11_CUDA_Scalability_Comparison.png")
 
 
 # ==========================================================
@@ -194,7 +194,7 @@ fig.text(
 
 fig.tight_layout(rect=[0, 0.04, 1, 1])
 
-save(fig, "15_GPU_Result_Transfer_Comparison.png")
+save(fig, "12_GPU_Result_Transfer_Comparison.png")
 
 
 # ==========================================================
@@ -273,7 +273,7 @@ fig.text(
 
 fig.tight_layout(rect=[0, 0.04, 1, 1])
 
-save(fig, "16_Retrieval_Quality_Comparison.png")
+save(fig, "13_Retrieval_Quality_Comparison.png")
 
 
 print("\n" + "=" * 55)
