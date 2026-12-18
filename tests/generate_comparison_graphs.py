@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "ss"
+OUTPUT = ROOT / "Screenshots"
 OUTPUT.mkdir(exist_ok=True)
 
 # Chart appearance
