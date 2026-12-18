@@ -1,0 +1,822 @@
+{
+    "evaluation_type": "Reference-page retrieval evaluation",
+    "timestamp": "2026-12-18T17:02:56.216259+00:00",
+    "gpu": "NVIDIA RTX 4500 Ada Generation",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "documents": [
+        {
+            "filename": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "pages": 12,
+            "vectors": 49,
+            "sha256": "970956714a51d5f76f2eccbeebae43a83271fd0bff87f937689153c0c8174f82"
+        },
+        {
+            "filename": "Exp_5_Synchronization_Mechanisms.pdf",
+            "pages": 10,
+            "vectors": 32,
+            "sha256": "2f2a9f9df171975a9176bed163b537da473e871e1622b99d201e7b8c279f1999"
+        }
+    ],
+    "total_questions": 12,
+    "summary": {
+        "5": {
+            "questions": 12,
+            "recall": 0.8472222222222222,
+            "precision": 0.3611111111111111,
+            "mrr": 0.8541666666666666,
+            "hit_rate": 1,
+            "ranking_agreement": 1
+        },
+        "10": {
+            "questions": 12,
+            "recall": 0.9583333333333334,
+            "precision": 0.2465277777777778,
+            "mrr": 0.8541666666666666,
+            "hit_rate": 1,
+            "ranking_agreement": 1
+        }
+    },
+    "details": [
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "Why is cache coherence necessary in a multi-core processor?",
+            "top_k": 5,
+            "reference_pages": [
+                1
+            ],
+            "retrieved_pages": [
+                1,
+                1,
+                10,
+                5,
+                3
+            ],
+            "retrieved_ids": [
+                2,
+                0,
+                39,
+                15,
+                9
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.25,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "Why is cache coherence necessary in a multi-core processor?",
+            "top_k": 10,
+            "reference_pages": [
+                1
+            ],
+            "retrieved_pages": [
+                1,
+                1,
+                10,
+                5,
+                3,
+                11,
+                1,
+                10,
+                1,
+                2
+            ],
+            "retrieved_ids": [
+                2,
+                0,
+                39,
+                15,
+                9,
+                41,
+                3,
+                40,
+                1,
+                6
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.16666666666666666,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "How does false sharing occur and how does padding prevent it?",
+            "top_k": 5,
+            "reference_pages": [
+                1,
+                10
+            ],
+            "retrieved_pages": [
+                1,
+                1,
+                3,
+                6,
+                9
+            ],
+            "retrieved_ids": [
+                2,
+                3,
+                9,
+                19,
+                38
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 0.5,
+            "precision": 0.25,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "How does false sharing occur and how does padding prevent it?",
+            "top_k": 10,
+            "reference_pages": [
+                1,
+                10
+            ],
+            "retrieved_pages": [
+                1,
+                1,
+                3,
+                6,
+                9,
+                2,
+                5,
+                2,
+                2,
+                8
+            ],
+            "retrieved_ids": [
+                2,
+                3,
+                9,
+                19,
+                38,
+                4,
+                15,
+                6,
+                5,
+                30
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 0.5,
+            "precision": 0.14285714285714285,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "What does the Owned state in MOESI mean and who supplies the data?",
+            "top_k": 5,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                2,
+                9,
+                10,
+                2
+            ],
+            "retrieved_ids": [
+                5,
+                4,
+                38,
+                39,
+                6
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "What does the Owned state in MOESI mean and who supplies the data?",
+            "top_k": 10,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                2,
+                9,
+                10,
+                2,
+                12,
+                3,
+                8,
+                11,
+                11
+            ],
+            "retrieved_ids": [
+                5,
+                4,
+                38,
+                39,
+                6,
+                47,
+                9,
+                33,
+                41,
+                42
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.14285714285714285,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "How does NUMA first-touch memory allocation work?",
+            "top_k": 5,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                10,
+                2,
+                2,
+                7
+            ],
+            "retrieved_ids": [
+                6,
+                40,
+                8,
+                7,
+                27
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "How does NUMA first-touch memory allocation work?",
+            "top_k": 10,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                10,
+                2,
+                2,
+                7,
+                3,
+                10,
+                6,
+                6,
+                6
+            ],
+            "retrieved_ids": [
+                6,
+                40,
+                8,
+                7,
+                27,
+                9,
+                39,
+                22,
+                19,
+                20
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "Give the compilation command for the NUMA memory sweep program.",
+            "top_k": 5,
+            "reference_pages": [
+                6,
+                8
+            ],
+            "retrieved_pages": [
+                7,
+                6,
+                6,
+                6,
+                6
+            ],
+            "retrieved_ids": [
+                28,
+                21,
+                22,
+                20,
+                23
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 0.5,
+            "precision": 0.5,
+            "mrr": 0.5,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "Give the compilation command for the NUMA memory sweep program.",
+            "top_k": 10,
+            "reference_pages": [
+                6,
+                8
+            ],
+            "retrieved_pages": [
+                7,
+                6,
+                6,
+                6,
+                6,
+                6,
+                8,
+                7,
+                7,
+                2
+            ],
+            "retrieved_ids": [
+                28,
+                21,
+                22,
+                20,
+                23,
+                19,
+                30,
+                29,
+                24,
+                6
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.5,
+            "mrr": 0.5,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "For 1000 iterations in the adjacent layout, how many write-backs and cache-to-cache transfers does MOESI produce?",
+            "top_k": 5,
+            "reference_pages": [
+                8
+            ],
+            "retrieved_pages": [
+                8,
+                2,
+                10,
+                2,
+                11
+            ],
+            "retrieved_ids": [
+                33,
+                5,
+                39,
+                4,
+                41
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.25,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_4_Cache_Coherence_NUMA.pdf",
+            "question": "For 1000 iterations in the adjacent layout, how many write-backs and cache-to-cache transfers does MOESI produce?",
+            "top_k": 10,
+            "reference_pages": [
+                8
+            ],
+            "retrieved_pages": [
+                8,
+                2,
+                10,
+                2,
+                11,
+                8,
+                6,
+                9,
+                3,
+                1
+            ],
+            "retrieved_ids": [
+                33,
+                5,
+                39,
+                4,
+                41,
+                32,
+                20,
+                38,
+                9,
+                0
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.125,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Why can counter++ cause lost updates in parallel programs?",
+            "top_k": 5,
+            "reference_pages": [
+                1
+            ],
+            "retrieved_pages": [
+                1,
+                5,
+                1,
+                7,
+                5
+            ],
+            "retrieved_ids": [
+                2,
+                11,
+                1,
+                18,
+                12
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Why can counter++ cause lost updates in parallel programs?",
+            "top_k": 10,
+            "reference_pages": [
+                1
+            ],
+            "retrieved_pages": [
+                1,
+                5,
+                1,
+                7,
+                5,
+                2,
+                7,
+                8,
+                7,
+                1
+            ],
+            "retrieved_ids": [
+                2,
+                11,
+                1,
+                18,
+                12,
+                4,
+                17,
+                19,
+                16,
+                0
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "How does a barrier synchronize threads and introduce waiting overhead?",
+            "top_k": 5,
+            "reference_pages": [
+                2,
+                10
+            ],
+            "retrieved_pages": [
+                1,
+                2,
+                3,
+                2,
+                1
+            ],
+            "retrieved_ids": [
+                3,
+                4,
+                7,
+                5,
+                1
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "How does a barrier synchronize threads and introduce waiting overhead?",
+            "top_k": 10,
+            "reference_pages": [
+                2,
+                10
+            ],
+            "retrieved_pages": [
+                1,
+                2,
+                3,
+                2,
+                1,
+                10,
+                2,
+                5,
+                6,
+                7
+            ],
+            "retrieved_ids": [
+                3,
+                4,
+                7,
+                5,
+                1,
+                31,
+                6,
+                11,
+                13,
+                17
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.2857142857142857,
+            "mrr": 0.5,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "How do sem_wait and sem_post operate in a binary semaphore?",
+            "top_k": 5,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                2,
+                6,
+                1,
+                6
+            ],
+            "retrieved_ids": [
+                5,
+                6,
+                13,
+                1,
+                14
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "How do sem_wait and sem_post operate in a binary semaphore?",
+            "top_k": 10,
+            "reference_pages": [
+                2
+            ],
+            "retrieved_pages": [
+                2,
+                2,
+                6,
+                1,
+                6,
+                10,
+                6,
+                1,
+                1,
+                8
+            ],
+            "retrieved_ids": [
+                5,
+                6,
+                13,
+                1,
+                14,
+                31,
+                15,
+                0,
+                2,
+                21
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Give the compilation command for the POSIX semaphore program.",
+            "top_k": 5,
+            "reference_pages": [
+                6,
+                9
+            ],
+            "retrieved_pages": [
+                6,
+                9,
+                6,
+                6,
+                1
+            ],
+            "retrieved_ids": [
+                15,
+                24,
+                13,
+                14,
+                0
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Give the compilation command for the POSIX semaphore program.",
+            "top_k": 10,
+            "reference_pages": [
+                6,
+                9
+            ],
+            "retrieved_pages": [
+                6,
+                9,
+                6,
+                6,
+                1,
+                2,
+                8,
+                1,
+                2,
+                8
+            ],
+            "retrieved_ids": [
+                15,
+                24,
+                13,
+                14,
+                0,
+                5,
+                23,
+                1,
+                6,
+                21
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "For 8 threads, what are the sample execution times of critical sections and atomic operations?",
+            "top_k": 5,
+            "reference_pages": [
+                9
+            ],
+            "retrieved_pages": [
+                7,
+                8,
+                10,
+                9,
+                7
+            ],
+            "retrieved_ids": [
+                17,
+                21,
+                30,
+                25,
+                18
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.25,
+            "mrr": 0.25,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "For 8 threads, what are the sample execution times of critical sections and atomic operations?",
+            "top_k": 10,
+            "reference_pages": [
+                9
+            ],
+            "retrieved_pages": [
+                7,
+                8,
+                10,
+                9,
+                7,
+                8,
+                2,
+                2,
+                1,
+                10
+            ],
+            "retrieved_ids": [
+                17,
+                21,
+                30,
+                25,
+                18,
+                20,
+                4,
+                6,
+                2,
+                31
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.16666666666666666,
+            "mrr": 0.25,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Which four synchronization strategies and thread counts are tested in the comparison benchmark?",
+            "top_k": 5,
+            "reference_pages": [
+                7,
+                8,
+                9
+            ],
+            "retrieved_pages": [
+                7,
+                9,
+                2,
+                7,
+                3
+            ],
+            "retrieved_ids": [
+                16,
+                25,
+                6,
+                17,
+                7
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 0.6666666666666666,
+            "precision": 0.5,
+            "mrr": 1.0,
+            "hit": 1
+        },
+        {
+            "document": "Exp_5_Synchronization_Mechanisms.pdf",
+            "question": "Which four synchronization strategies and thread counts are tested in the comparison benchmark?",
+            "top_k": 10,
+            "reference_pages": [
+                7,
+                8,
+                9
+            ],
+            "retrieved_pages": [
+                7,
+                9,
+                2,
+                7,
+                3,
+                10,
+                1,
+                8,
+                1,
+                10
+            ],
+            "retrieved_ids": [
+                16,
+                25,
+                6,
+                17,
+                7,
+                30,
+                0,
+                20,
+                1,
+                31
+            ],
+            "cpu_gpu_ranking_match": true,
+            "recall": 1.0,
+            "precision": 0.42857142857142855,
+            "mrr": 1.0,
+            "hit": 1
+        }
+    ],
+    "limitations": "Small manually curated benchmark. Page-level relevance, not passage-level relevance. Some questions overlap earlier manual tests. Generative answer accuracy is not evaluated."
+}

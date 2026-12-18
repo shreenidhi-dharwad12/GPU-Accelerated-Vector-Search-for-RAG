@@ -1,4 +1,4 @@
-
+import retrievalEvaluation from "./retrieval_evaluation.json";
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
@@ -1805,7 +1805,21 @@ function App() {
                   ["MOESI numerical table retrieval", "Passed"],
                   ["Exact GCC command", "Minor case error: -o2 instead of -O2"],
                   ["Unsupported NVIDIA H100 question", "Passed"],
-                  ["Formal Recall@K evaluation", "Not evaluated"]
+                  ["Formal retrieval evaluation", "Completed"],
+		  ["Evaluated documents", String(retrievalEvaluation.documents.length)],
+		  ["Annotated questions", String(retrievalEvaluation.total_questions)],
+		  ["Retrieval test cases", String(retrievalEvaluation.details.length)],
+		  ["Page Recall@5", `${(retrievalEvaluation.summary["5"].recall * 100).toFixed(2)}%`],
+  		  ["Page Recall@10", `${(retrievalEvaluation.summary["10"].recall * 100).toFixed(2)}%`],
+		  ["Page Precision@5", `${(retrievalEvaluation.summary["5"].precision * 100).toFixed(2)}%`],
+		  ["Page Precision@10", `${(retrievalEvaluation.summary["10"].precision * 100).toFixed(2)}%`],
+		  ["Mean Reciprocal Rank@5", retrievalEvaluation.summary["5"].mrr.toFixed(4)],
+		  ["Mean Reciprocal Rank@10", retrievalEvaluation.summary["10"].mrr.toFixed(4)],
+		  ["Hit Rate@5", `${(retrievalEvaluation.summary["5"].hit_rate * 100).toFixed(2)}%`],
+		  ["Hit Rate@10", `${(retrievalEvaluation.summary["10"].hit_rate * 100).toFixed(2)}%`],
+		  ["CPU-GPU ranking agreement@5", `${(retrievalEvaluation.summary["5"].ranking_agreement * 100).toFixed(2)}%`],
+		  ["CPU-GPU ranking agreement@10", `${(retrievalEvaluation.summary["10"].ranking_agreement * 100).toFixed(2)}%`],
+		  ["Evaluation scope", "Small curated reference-page benchmark; not LLM answer accuracy"]
                 ]}/>
 
                 <p className="small muted">
