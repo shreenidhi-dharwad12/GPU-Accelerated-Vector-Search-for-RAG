@@ -1,3 +1,4 @@
+
 import os
 import io
 import re
@@ -19,6 +20,7 @@ from google import genai
 from google.genai import types
 
 from backend.cuda_engine import engine
+from backend.cuda_engine_v2 import engine_v2
 
 
 # ============================================================
@@ -46,8 +48,8 @@ MAX_CHUNKS = 50000
 
 app = FastAPI(
     title=PROJECT_NAME,
-    description="Native CUDA accelerated semantic retrieval and RAG",
-    version="1.0.0"
+    description="Advanced native CUDA vector retrieval and RAG",
+    version="2.0.0"
 )
 
 app.add_middleware(
@@ -83,6 +85,7 @@ api_key = os.getenv("GEMINI_API_KEY")
 gemini_client = None
 
 if api_key:
+
     gemini_client = genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(
@@ -99,6 +102,7 @@ if api_key:
     )
 
 else:
+
     print(
         "Gemini API key missing. Retrieval-only mode enabled.",
         flush=True
@@ -128,6 +132,7 @@ history = []
 # ============================================================
 
 try:
+
     pynvml.nvmlInit()
 
     gpu_handle = pynvml.nvmlDeviceGetHandleByIndex(0)
@@ -139,6 +144,7 @@ try:
     print(f"Detected GPU: {gpu_name}", flush=True)
 
 except pynvml.NVMLError:
+
     gpu_handle = None
     gpu_name = None
 
@@ -150,6 +156,7 @@ except pynvml.NVMLError:
 # ============================================================
 
 class QueryRequest(BaseModel):
+
     question: str = Field(
         min_length=1,
         max_length=2000
@@ -163,6 +170,7 @@ class QueryRequest(BaseModel):
 
 
 class BenchmarkRequest(BaseModel):
+
     vectors: int = Field(
         default=1000000,
         ge=1000,
@@ -244,6 +252,7 @@ def extract_chunks(content):
                 })
 
                 if len(chunks) > MAX_CHUNKS:
+
                     raise HTTPException(
                         400,
                         "Document contains too many chunks"
@@ -284,6 +293,7 @@ def fallback_answer(sources):
 def generate_answer(question, sources):
 
     if not sources:
+
         return (
             "No document passages were retrieved.",
             "No evidence"
@@ -373,13 +383,18 @@ def root():
     return {
         "status": "online",
         "project": PROJECT_NAME,
-        "version": "1.0.0",
-        "engine": "Native CUDA C++",
+        "version": "2.0.0",
+        "engine": "Native CUDA C++ V1 + V2",
         "embedding_model": EMBEDDING_MODEL,
         "dimensions": DIMENSIONS,
         "generation_model": GEMINI_MODEL,
         "generation_configured": gemini_client is not None,
-        "gpu": gpu_name
+        "gpu": gpu_name,
+        "advanced_cuda": True,
+        "gpu_resident_topk": True,
+        "dynamic_topk": True,
+        "max_topk": 20,
+        "retrieval_mode": "Scientific comparison"
     }
 
 
@@ -395,6 +410,7 @@ def health():
         return {
             "status": "healthy",
             "cuda_engine": "loaded",
+            "advanced_cuda_engine": "loaded",
             "embedding_model": "ready",
             "gemini_configured": gemini_client is not None,
             "generation_model": GEMINI_MODEL,
@@ -487,9 +503,27 @@ def upload_pdf(file: UploadFile = File(...)):
 
         try:
 
+            # Build the original comparison engine.
+            v1_start = time.perf_counter()
+
             engine.build(embeddings)
 
-        except RuntimeError:
+            v1_index_ms = (
+                time.perf_counter() - v1_start
+            ) * 1000
+
+            # Build the advanced GPU-resident engine.
+            v2_start = time.perf_counter()
+
+            engine_v2.build(embeddings)
+
+            v2_index_ms = (
+                time.perf_counter() - v2_start
+            ) * 1000
+
+        except (RuntimeError, ValueError) as exc:
+
+            engine_v2.release()
 
             document.update({
                 "filename": None,
@@ -500,6 +534,12 @@ def upload_pdf(file: UploadFile = File(...)):
             })
 
             history.clear()
+
+            print(
+                "CUDA indexing failed:",
+                str(exc),
+                flush=True
+            )
 
             raise HTTPException(
                 500,
@@ -530,6 +570,12 @@ def upload_pdf(file: UploadFile = File(...)):
             flush=True
         )
 
+        print(
+            f"CUDA V1 index: {v1_index_ms:.4f} ms | "
+            f"CUDA V2 index: {v2_index_ms:.4f} ms",
+            flush=True
+        )
+
         return {
             "status": "indexed",
             "filename": file.filename,
@@ -540,8 +586,162 @@ def upload_pdf(file: UploadFile = File(...)):
             "extraction_ms": extraction_ms,
             "embedding_ms": embedding_ms,
             "gpu_index_ms": gpu_index_ms,
-            "total_indexing_ms": total_ms
+            "v1_index_ms": v1_index_ms,
+            "v2_index_ms": v2_index_ms,
+            "total_indexing_ms": total_ms,
+            "advanced_cuda": True
         }
+
+
+# ============================================================
+# ADVANCED CUDA COMPARISON ENGINE
+# ============================================================
+
+def compare_retrieval(query_vector, top_k):
+
+    # Original CPU, naive CUDA and optimized CUDA comparison.
+
+    result = engine.search(
+        query_vector,
+        k=top_k
+    )
+
+    # Advanced GPU-resident Top-K retrieval.
+
+    advanced = engine_v2.search(
+        query_vector,
+        k=top_k
+    )
+
+    v1 = result["metrics"]
+    v2 = advanced["metrics"]
+
+    v1_ids = [
+        item["id"]
+        for item in result["results"]
+    ]
+
+    v2_ids = [
+        item["id"]
+        for item in advanced["results"]
+    ]
+
+    ranking_match = v1_ids == v2_ids
+
+    if ranking_match:
+
+        advanced_score_error = max(
+            (
+                abs(a["score"] - b["score"])
+                for a, b in zip(
+                    result["results"],
+                    advanced["results"]
+                )
+            ),
+            default=0.0
+        )
+
+    else:
+
+        advanced_score_error = None
+
+    advanced_validation = (
+        ranking_match
+        and advanced_score_error is not None
+        and advanced_score_error < 1e-5
+        and v1["topk_match"]
+        and v1["max_error"] < 1e-5
+    )
+
+    v1.update({
+        "advanced_gpu_ms": v2["optimized_gpu_ms"],
+
+        "advanced_topk_ms": v2["gpu_topk_ms"],
+
+        "advanced_retrieval_ms": v2["gpu_retrieval_ms"],
+
+        "advanced_upload_ms": v2["upload_ms"],
+
+        "advanced_download_ms": v2["download_ms"],
+
+        "advanced_throughput": v2["throughput"],
+
+        "advanced_kernel_speedup": (
+            v1["cpu_ms"]
+            / max(v2["optimized_gpu_ms"], 1e-9)
+        ),
+
+        "advanced_retrieval_speedup": (
+            v1["cpu_retrieval_ms"]
+            / max(v2["gpu_retrieval_ms"], 1e-9)
+        ),
+
+        "v2_vs_v1_speedup": (
+            v1["gpu_retrieval_ms"]
+            / max(v2["gpu_retrieval_ms"], 1e-9)
+        ),
+
+        "result_transfer_bytes": (
+            v2["result_transfer_bytes"]
+        ),
+
+        "baseline_transfer_bytes": (
+            v2["baseline_transfer_bytes"]
+        ),
+
+        "transfer_reduction": (
+            v2["transfer_reduction"]
+        ),
+
+        "advanced_topk_match": ranking_match,
+
+        "advanced_score_error": advanced_score_error,
+
+        "advanced_validation": advanced_validation,
+
+        "top_k": v2["top_k"],
+
+        "retrieval_mode": "Scientific comparison"
+    })
+
+    # Select the faster validated result.
+    # Both engines have already executed for comparison.
+
+    if (
+        advanced_validation
+        and v2["gpu_retrieval_ms"]
+        < v1["gpu_retrieval_ms"]
+    ):
+
+        result["results"] = advanced["results"]
+
+        v1["selected_strategy"] = (
+            "GPU-resident Top-K V2"
+        )
+
+        v1["selected_retrieval_ms"] = (
+            v2["gpu_retrieval_ms"]
+        )
+
+        v1["selected_transfer_bytes"] = (
+            v2["result_transfer_bytes"]
+        )
+
+    else:
+
+        v1["selected_strategy"] = (
+            "Hybrid CUDA V1"
+        )
+
+        v1["selected_retrieval_ms"] = (
+            v1["gpu_retrieval_ms"]
+        )
+
+        v1["selected_transfer_bytes"] = (
+            v2["baseline_transfer_bytes"]
+        )
+
+    return result
 
 
 # ============================================================
@@ -574,7 +774,7 @@ def query_document(request: QueryRequest):
         filename = document["filename"]
         revision = document["revision"]
 
-        # Stage 1: Query embedding
+        # Stage 1: Query embedding.
 
         embedding_start = time.perf_counter()
 
@@ -584,18 +784,24 @@ def query_document(request: QueryRequest):
             time.perf_counter() - embedding_start
         ) * 1000
 
-        # Stage 2: Native CPU and CUDA comparison
+        # Stage 2: Advanced native CUDA comparison.
 
         retrieval_start = time.perf_counter()
 
         try:
 
-            result = engine.search(
+            result = compare_retrieval(
                 query_vector,
-                k=request.top_k
+                request.top_k
             )
 
-        except RuntimeError:
+        except (RuntimeError, ValueError) as exc:
+
+            print(
+                "CUDA retrieval failed:",
+                str(exc),
+                flush=True
+            )
 
             raise HTTPException(
                 500,
@@ -606,7 +812,7 @@ def query_document(request: QueryRequest):
             time.perf_counter() - retrieval_start
         ) * 1000
 
-        # Stage 3: Supporting passages
+        # Stage 3: Supporting passages.
 
         sources = []
 
@@ -621,7 +827,7 @@ def query_document(request: QueryRequest):
                 "score": item["score"]
             })
 
-    # Stage 4: LLM generation
+    # Stage 4: LLM generation.
     # Release the index lock before external API calls.
 
     generation_start = time.perf_counter()
@@ -635,14 +841,17 @@ def query_document(request: QueryRequest):
         time.perf_counter() - generation_start
     ) * 1000
 
-    # Stage 5: Performance reporting
+    # Stage 5: Performance reporting.
 
     metrics = result["metrics"]
 
     metrics.update({
         "embedding_ms": embedding_ms,
+
         "comparison_wall_ms": retrieval_wall_ms,
+
         "generation_ms": generation_ms,
+
         "total_query_ms": (
             time.perf_counter() - start
         ) * 1000
@@ -656,6 +865,15 @@ def query_document(request: QueryRequest):
         "sources": sources,
         "metrics": metrics
     }
+
+    print(
+        f"Query completed | "
+        f"Strategy: {metrics['selected_strategy']} | "
+        f"V1: {metrics['gpu_retrieval_ms']:.4f} ms | "
+        f"V2: {metrics['advanced_retrieval_ms']:.4f} ms | "
+        f"Validation: {metrics['advanced_validation']}",
+        flush=True
+    )
 
     with lock:
 
@@ -688,9 +906,11 @@ def get_history():
 def safe_gpu_call(fn):
 
     try:
+
         return fn()
 
     except pynvml.NVMLError:
+
         return None
 
 
@@ -794,19 +1014,42 @@ def system_metrics():
 
 
 # ============================================================
-# REAL CUDA BENCHMARK LAB
+# BENCHMARK OUTPUT PARSER
+# ============================================================
+
+def benchmark_value(output, *labels):
+
+    for label in labels:
+
+        match = re.search(
+            re.escape(label)
+            + r"\s*([0-9]+(?:\.[0-9]+)?"
+            + r"(?:[eE][+-]?[0-9]+)?)",
+            output,
+            re.IGNORECASE
+        )
+
+        if match:
+
+            return float(match.group(1))
+
+    return None
+
+
+# ============================================================
+# REAL CUDA BENCHMARK LAB - V1 AND V2
 # ============================================================
 
 @app.post("/api/benchmark")
 def run_benchmark(request: BenchmarkRequest):
 
-    exe = ROOT / "build" / "vector_search.exe"
+    exe = ROOT / "build" / "vector_search_v2.exe"
 
     if not exe.exists():
 
         raise HTTPException(
             500,
-            "Benchmark executable is missing"
+            "Advanced benchmark executable is missing"
         )
 
     if not benchmark_lock.acquire(blocking=False):
@@ -844,62 +1087,86 @@ def run_benchmark(request: BenchmarkRequest):
 
         def value(*labels):
 
-            for label in labels:
-
-                match = re.search(
-                    re.escape(label)
-                    + r"\s*([0-9]+(?:\.[0-9]+)?"
-                    + r"(?:[eE][+-]?[0-9]+)?)",
-                    output,
-                    re.IGNORECASE
-                )
-
-                if match:
-                    return float(match.group(1))
-
-            return None
+            return benchmark_value(
+                output,
+                *labels
+            )
 
         cpu_ms = value(
-            "CPU scoring:",
-            "CPU scoring (ms):"
+            "CPU scoring:"
         )
 
         naive_ms = value(
-            "Naive CUDA kernel:",
-            "Naive GPU kernel:"
+            "Naive CUDA:"
         )
 
         optimized_ms = value(
-            "Optimized kernel:",
-            "Optimized CUDA kernel:"
+            "Warp CUDA V1:"
         )
 
-        speedup = value(
-            "Optimized GPU speedup:",
-            "GPU speedup:"
+        advanced_ms = value(
+            "Vectorized CUDA V2:"
         )
 
-        if speedup is None and cpu_ms is not None and optimized_ms:
-
-            speedup = cpu_ms / optimized_ms
-
-        kernel_improvement = value(
-            "Kernel improvement:"
+        cpu_retrieval_ms = value(
+            "CPU retrieval:"
         )
 
-        if kernel_improvement is None and naive_ms is not None and optimized_ms:
-
-            kernel_improvement = naive_ms / optimized_ms
-
-        throughput = value(
-            "GPU throughput:"
+        hybrid_retrieval_ms = value(
+            "Hybrid retrieval V1:"
         )
 
-        if throughput is None and optimized_ms:
+        advanced_retrieval_ms = value(
+            "GPU retrieval V2:"
+        )
 
-            throughput = (
-                request.vectors * 1000 / optimized_ms
-            )
+        gpu_topk_ms = value(
+            "GPU Top-K selection:"
+        )
+
+        advanced_speedup = value(
+            "V2 scoring speedup:"
+        )
+
+        advanced_retrieval_speedup = value(
+            "V2 retrieval speedup:"
+        )
+
+        v2_vs_v1_scoring = value(
+            "V2 vs V1 scoring:"
+        )
+
+        v2_vs_v1_retrieval = value(
+            "V2 vs V1 retrieval:"
+        )
+
+        advanced_throughput = value(
+            "V2 throughput:"
+        )
+
+        baseline_transfer = value(
+            "V1 result transfer:"
+        )
+
+        advanced_transfer = value(
+            "V2 result transfer:"
+        )
+
+        transfer_reduction = value(
+            "Transfer reduction:"
+        )
+
+        naive_error = value(
+            "Naive max error:"
+        )
+
+        warp_error = value(
+            "Warp max error:"
+        )
+
+        advanced_error = value(
+            "V2 max error:"
+        )
 
         validation_passed = bool(
             re.search(
@@ -909,9 +1176,60 @@ def run_benchmark(request: BenchmarkRequest):
             )
         )
 
+        topk_match = bool(
+            re.search(
+                r"CPU-GPU Top-K match\s*:\s*YES",
+                output,
+                re.IGNORECASE
+            )
+        )
+
+        gpu_selection_match = bool(
+            re.search(
+                r"GPU selection match\s*:\s*YES",
+                output,
+                re.IGNORECASE
+            )
+        )
+
+        if (
+            cpu_ms is None
+            or naive_ms is None
+            or optimized_ms is None
+            or advanced_ms is None
+            or advanced_retrieval_ms is None
+        ):
+
+            raise HTTPException(
+                500,
+                "Unable to parse advanced benchmark output"
+            )
+
+        # Preserve existing frontend metric fields.
+
+        speedup = (
+            cpu_ms / max(optimized_ms, 1e-9)
+        )
+
+        kernel_improvement = (
+            naive_ms / max(optimized_ms, 1e-9)
+        )
+
+        throughput = (
+            request.vectors * 1000
+            / max(optimized_ms, 1e-9)
+        )
+
         return {
             "vectors": request.vectors,
+
             "dimensions": DIMENSIONS,
+
+            "top_k": 5,
+
+            "benchmark_version": "2.0",
+
+            # Existing frontend fields.
 
             "cpu_ms": cpu_ms,
 
@@ -925,16 +1243,83 @@ def run_benchmark(request: BenchmarkRequest):
 
             "throughput": throughput,
 
-            "gpu_retrieval_ms": value(
-                "End-to-end GPU retrieval:",
-                "GPU end-to-end retrieval:"
-            ),
+            "gpu_retrieval_ms": hybrid_retrieval_ms,
 
             "validation": validation_passed,
 
             "benchmark_wall_ms": wall_ms,
 
-            "raw_output": output
+            "raw_output": output,
+
+            # Advanced CUDA V2 fields.
+
+            "advanced_gpu_ms": advanced_ms,
+
+            "advanced_topk_ms": gpu_topk_ms,
+
+            "advanced_retrieval_ms": (
+                advanced_retrieval_ms
+            ),
+
+            "cpu_retrieval_ms": cpu_retrieval_ms,
+
+            "hybrid_retrieval_ms": (
+                hybrid_retrieval_ms
+            ),
+
+            "advanced_kernel_speedup": (
+                advanced_speedup
+            ),
+
+            "advanced_retrieval_speedup": (
+                advanced_retrieval_speedup
+            ),
+
+            "v2_vs_v1_scoring": (
+                v2_vs_v1_scoring
+            ),
+
+            "v2_vs_v1_speedup": (
+                v2_vs_v1_retrieval
+            ),
+
+            "advanced_throughput": (
+                advanced_throughput
+            ),
+
+            "baseline_transfer_bytes": (
+                int(baseline_transfer)
+                if baseline_transfer is not None
+                else None
+            ),
+
+            "result_transfer_bytes": (
+                int(advanced_transfer)
+                if advanced_transfer is not None
+                else None
+            ),
+
+            "transfer_reduction": (
+                transfer_reduction
+            ),
+
+            "naive_max_error": naive_error,
+
+            "max_error": warp_error,
+
+            "advanced_max_error": advanced_error,
+
+            "topk_match": topk_match,
+
+            "gpu_selection_match": (
+                gpu_selection_match
+            ),
+
+            "advanced_validation": (
+                validation_passed
+                and topk_match
+                and gpu_selection_match
+            )
         }
 
     except subprocess.TimeoutExpired:
@@ -950,9 +1335,29 @@ def run_benchmark(request: BenchmarkRequest):
 
 
 # ============================================================
+# APPLICATION SHUTDOWN
+# ============================================================
+
+@app.on_event("shutdown")
+def shutdown():
+
+    with lock:
+
+        engine_v2.release()
+
+    if gpu_handle is not None:
+
+        try:
+
+            pynvml.nvmlShutdown()
+
+        except pynvml.NVMLError:
+
+            pass
+
+
+# ============================================================
 # END OF MAIN.PY
-# Integration testing pending.
-# Benchmark output labels require verification.
-# Supports text-based PDFs and one active document index.
-# Gemini generation sends retrieved excerpts to Google's API.
+# GPU-Accelerated Vector Search for RAG
+# Advanced CUDA Engine V2
 # ============================================================

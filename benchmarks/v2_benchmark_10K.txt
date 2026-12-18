@@ -1,0 +1,47 @@
+
+========================================
+ ADVANCED CUDA VECTOR SEARCH V2
+========================================
+GPU: NVIDIA RTX 4500 Ada Generation
+Vectors: 10000
+Dimensions: 384
+Dataset: 15.3600 MB
+
+Generating normalized vectors...
+
+========== SCORING PERFORMANCE ==========
+CPU scoring:        1.1405 ms
+Naive CUDA:         0.0436 ms
+Warp CUDA V1:       0.0101 ms
+Vectorized CUDA V2: 0.0095 ms
+V2 scoring speedup: 119.9457x
+V2 vs V1 scoring:   1.0661x
+V2 throughput:      1051657438.4554 vectors/sec
+
+========== RETRIEVAL PERFORMANCE ==========
+GPU Top-K selection: 0.0131 ms
+CPU retrieval:       1.1256 ms
+Hybrid retrieval V1: 0.0495 ms
+GPU retrieval V2:    0.0430 ms
+V2 retrieval speedup: 26.1611x
+V2 vs V1 retrieval:   1.1512x
+
+========== TRANSFER EFFICIENCY ==========
+V1 result transfer: 40000 bytes
+V2 result transfer: 40 bytes
+Transfer reduction: 1000.0000x
+
+========== CORRECTNESS ==========
+Naive max error: 4.4703e-08
+Warp max error: 1.1921e-07
+V2 max error: 1.4901e-07
+CPU-GPU Top-K match: YES
+GPU selection match: YES
+Validation: PASSED
+
+========== GPU TOP-5 RESULTS ==========
+Vector 2132 | Similarity: 0.1967
+Vector 7445 | Similarity: 0.1754
+Vector 3136 | Similarity: 0.1650
+Vector 9762 | Similarity: 0.1643
+Vector 1218 | Similarity: 0.1642
